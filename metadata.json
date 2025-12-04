@@ -1,0 +1,5 @@
+{
+  "name": "WeCare Management System",
+  "description": "A comprehensive data entry and management system for WeCare cells, featuring role-based access control, data export, and AI-powered insights.",
+  "requestFramePermissions": []
+}

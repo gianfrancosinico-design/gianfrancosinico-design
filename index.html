@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WeCare Management</title>
+    
+    <!-- 1. Stili: Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- 2. Motore React -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- 3. Compilatore Browser (Babel) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- 4. Database (Supabase) -->
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: { sans: ['Inter', 'sans-serif'] },
+            colors: { primary: '#0f172a', secondary: '#334155', accent: '#3b82f6' }
+          }
+        }
+      }
+    </script>
+    <style>
+      body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
+      @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+      .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.30.0",
+    "lucide-react": "https://aistudiocdn.com/lucide-react@^0.555.0",
+    "uuid": "https://aistudiocdn.com/uuid@^13.0.0",
+    "vite": "https://aistudiocdn.com/vite@^7.2.4",
+    "@vitejs/plugin-react": "https://aistudiocdn.com/@vitejs/plugin-react@^5.1.1",
+    "@supabase/supabase-js": "https://aistudiocdn.com/@supabase/supabase-js@^2.85.0"
+  }
+}
+</script>
+</head>
+<body>
+    <div id="root"></div>
+
+    <!-- Tutta la logica dell'applicazione -->
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- 1. CONFIGURAZIONE SUPABASE ---
+        const supabaseUrl = 'https://ffbprvsqlyttrqnefbms.supabase.co';
+        const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZmYnBydnNxbHl0dHJxbmVmYm1zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQxNzIyODIsImV4cCI6MjA3OTc0ODI4Mn0.Ym4gs5FGO0oAEk53g0MxZ87Z5HABOkzuEZhHNlYpXxQ';
+        const supabase = window.supabase.createClient(supabaseUrl, supabaseAnonKey);
+
+        // --- 2. ICONE SVG ---
+        const Icon = ({ name, size = 20, className = "" }) => {
+            const icons = {
+                ShieldCheck: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />,
+                LogIn: <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />,
+                Loader2: <path d="M21 12a9 9 0 1 1-6.219-8.56" />,
+                LogOut: <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />,
+                Send: <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" />,
+                CheckCircle2: <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10zM9 12l2 2 4-4" />,
+                RotateCcw: <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74-2.74L3 2.5" />,
+                Download: <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />,
+                RefreshCw: <path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16" />,
+                Plus: <path d="M5 12h14M12 5v14" />,
+                Trash2: <path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2M10 11v6M14 11v6" />,
+                UserPlus: <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M8.5 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM20 8v6M23 11h-6" />,
+                FileText: <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2zM14 2v6h6" />
+            };
+
+            const content = icons[name] || null;
+            return (
+                <svg 
+                    xmlns="http://www.w3.org/2000/svg" 
+                    width={size} 
+                    height={size} 
+                    viewBox="0 0 24 24" 
+                    fill="none" 
+                    stroke="currentColor" 
+                    strokeWidth="2" 
+                    strokeLinecap="round" 
+                    strokeLinejoin="round" 
+                    className={className}
+                >
+                    {content}
+                </svg>
+            );
+        };
+
+        // --- 3. LOGICA DATABASE ---
+        
+        // Generatore ID semplice
+        const uuidv4 = () => {
+          return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+            var r = Math.random() * 16 | 0, v = c == 'x' ? r : (r & 0x3 | 0x8);
+            return v.toString(16);
+          });
+        }
+
+        const mapRecordFromDB = (row) => ({
+            id: row.id,
+            cellula: row.cellula,
+            provenienza: row.provenienza,
+            cliente: row.cliente,
+            telefono: row.telefono,
+            codiceFiscale: row.codice_fiscale,
+            createdAt: row.created_at,
+            createdBy: row.created_by,
+            esito: row.esito || '',
+            plico: row.plico || ''
+        });
+
+        const getUsers = async () => {
+            const { data, error } = await supabase.from('users').select('*').order('name');
+            if (error) { console.error(error); return []; }
+            return data;
+        };
+
+        const saveUser = async (user) => {
+            const { error } = await supabase.from('users').upsert(user);
+            return !error;
+        };
+
+        const deleteUser = async (email) => {
+            const { error } = await supabase.from('users').delete().eq('email', email);
+            return !error;
+        };
+
+        const getRecords = async () => {
+            const { data, error } = await supabase.from('tickets').select('*').order('created_at', { ascending: false });
+            if (error) { console.error(error); return []; }
+            return data.map(mapRecordFromDB);
+        };
+
+        const addRecord = async (record) => {
+            const dbRecord = {
+                id: record.id,
+                cellula: record.cellula,
+                provenienza: record.provenienza,
+                cliente: record.cliente,
+                telefono: record.telefono,
+                codice_fiscale: record.codiceFiscale,
+                created_by: record.createdBy,
+                created_at: record.createdAt,
+                esito: record.esito,
+                plico: record.plico
+            };
+            const { error } = await supabase.from('tickets').insert(dbRecord);
+            return !error;
+        };
+
+        const updateRecord = async (id, updates) => {
+            const dbUpdates = {};
+            if (updates.esito !== undefined) dbUpdates.esito = updates.esito;
+            if (updates.plico !== undefined) dbUpdates.plico = updates.plico;
+            const { error } = await supabase.from('tickets').update(dbUpdates).eq('id', id);
+            return !error;
+        };
+
+        // --- 4. COMPONENTI ---
+
+        // -- LOGIN --
+        const LoginForm = ({ onLogin }) => {
+            const [email, setEmail] = useState('');
+            const [password, setPassword] = useState('');
+            const [error, setError] = useState('');
+            const [loading, setLoading] = useState(false);
+
+            const handleLogin = async (e) => {
+                e.preventDefault();
+                setError('');
+                setLoading(true);
+                try {
+                    const users = await getUsers();
+                    const user = users.find(u => u.email === email && u.password === password);
+                    if (user) {
+                        if (user.active) onLogin(user);
+                        else setError('Utente disabilitato.');
+                    } else {
+                        setError('Credenziali non valide.');
+                    }
+                } catch (err) { setError('Errore connessione.'); } 
+                finally { setLoading(false); }
+            };
+
+            return (
+                <div className="min-h-screen flex items-center justify-center bg-gray-100 p-4">
+                    <div className="max-w-md w-full bg-white rounded-2xl shadow-xl overflow-hidden">
+                        <div className="bg-blue-600 p-8 text-center">
+                            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-white/20 mb-4 backdrop-blur-sm">
+                                <Icon name="ShieldCheck" size={32} className="text-white" />
+                            </div>
+                            <h2 className="text-3xl font-bold text-white">WeCare Login</h2>
+                            <p className="text-blue-100 mt-2">Accedi al portale</p>
+                        </div>
+                        <form onSubmit={handleLogin} className="p-8 space-y-6">
+                            {error && <div className="bg-red-50 text-red-600 text-sm p-3 rounded-lg border border-red-100">{error}</div>}
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                                <input type="email" required className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" 
+                                    value={email} onChange={e => setEmail(e.target.value)} placeholder="email@azienda.com" />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                                <input type="password" required className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" 
+                                    value={password} onChange={e => setPassword(e.target.value)} placeholder="••••" />
+                            </div>
+                            <button type="submit" disabled={loading} className="w-full bg-blue-600 text-white font-semibold py-3 rounded-lg hover:bg-blue-700 flex justify-center items-center gap-2">
+                                {loading ? <Icon name="Loader2" className="animate-spin" /> : <Icon name="LogIn" />}
+                                {loading ? 'Accesso...' : 'Accedi'}
+                            </button>
+                        </form>
+                        <div className="bg-gray-50 px-8 py-4 border-t text-center text-xs text-gray-500">Connesso a Supabase Cloud</div>
+                    </div>
+                </div>
+            );
+        };
+
+        // -- USER PANEL --
+        const UserPanel = ({ currentUser, onLogout }) => {
+            const [formData, setFormData] = useState({ cellula: 'Wecare06', provenienza: 'Wecare06', cliente: '', telefono: '', codiceFiscale: '' });
+            const [showSuccess, setShowSuccess] = useState(false);
+            const [isSubmitting, setIsSubmitting] = useState(false);
+            const CELLULA_OPTIONS = ['Wecare06', 'Wecare25', 'Wecare31', 'Wecare32', 'Wecare44'];
+
+            const handleSubmit = async (e) => {
+                e.preventDefault();
+                setIsSubmitting(true);
+                const newRecord = {
+                    id: uuidv4(),
+                    ...formData,
+                    createdAt: new Date().toISOString(),
+                    createdBy: currentUser.name,
+                    esito: '', plico: ''
+                };
+                const success = await addRecord(newRecord);
+                setIsSubmitting(false);
+                if (success) {
+                    setShowSuccess(true);
+                    setTimeout(() => { setShowSuccess(false); handleReset(); }, 3000);
+                } else alert("Errore nel salvataggio.");
+            };
+
+            const handleReset = () => {
+                setFormData({ cellula: 'Wecare06', provenienza: 'Wecare06', cliente: '', telefono: '', codiceFiscale: '' });
+                setShowSuccess(false);
+            };
+
+            return (
+                <div className="min-h-screen bg-slate-50 flex flex-col items-center">
+                    <nav className="w-full bg-white shadow-sm px-6 py-4 flex justify-between items-center">
+                        <div className="font-bold text-xl text-slate-800">WeCare <span className="text-blue-600">Inserimento</span></div>
+                        <div className="flex items-center gap-4">
+                            <span className="text-sm text-gray-500">Ciao, <b>{currentUser.name}</b></span>
+                            <button onClick={onLogout} className="text-sm text-red-500 hover:text-red-700 font-medium flex gap-1"><Icon name="LogOut" size={16}/> Esci</button>
+                        </div>
+                    </nav>
+                    <main className="w-full max-w-2xl mt-10 px-4 pb-20">
+                        {showSuccess ? (
+                            <div className="bg-green-50 border border-green-200 rounded-2xl p-10 flex flex-col items-center justify-center text-center animate-fade-in">
+                                <div className="bg-green-100 p-4 rounded-full mb-4"><Icon name="CheckCircle2" size={48} className="text-green-600"/></div>
+                                <h2 className="text-2xl font-bold text-green-800 mb-2">Inserimento Riuscito!</h2>
+                                <p className="text-green-700 mb-6">Dati salvati in Cloud.</p>
+                                <button onClick={handleReset} className="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 flex gap-2"><Icon name="RotateCcw" size={18}/> Nuovo</button>
+                            </div>
+                        ) : (
+                            <div className="bg-white rounded-2xl shadow-lg border border-slate-100 overflow-hidden mb-6">
+                                <div className="bg-blue-600 p-6"><h2 className="text-white text-xl font-semibold">Nuova Scheda Cliente</h2></div>
+                                <form onSubmit={handleSubmit} className="p-8 space-y-6">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div>
+                                            <label className="block text-sm font-medium text-slate-700">Cellula</label>
+                                            <select className="w-full border rounded-lg p-2.5 bg-slate-50" value={formData.cellula} onChange={e => setFormData({...formData, cellula: e.target.value})}>
+                                                {CELLULA_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-medium text-slate-700">Provenienza</label>
+                                            <select className="w-full border rounded-lg p-2.5 bg-slate-50" value={formData.provenienza} onChange={e => setFormData({...formData, provenienza: e.target.value})}>
+                                                {CELLULA_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div><label className="block text-sm font-medium text-slate-700">Cliente</label><input required className="w-full border rounded-lg p-2.5 bg-slate-50" placeholder="Mario Rossi" value={formData.cliente} onChange={e => setFormData({...formData, cliente: e.target.value})} /></div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div><label className="block text-sm font-medium text-slate-700">Telefono</label><input required type="tel" className="w-full border rounded-lg p-2.5 bg-slate-50" placeholder="333..." value={formData.telefono} onChange={e => setFormData({...formData, telefono: e.target.value})} /></div>
+                                        <div><label className="block text-sm font-medium text-slate-700">Codice Fiscale</label><input required className="w-full border rounded-lg p-2.5 bg-slate-50 uppercase font-mono" placeholder="CF..." value={formData.codiceFiscale} onChange={e => setFormData({...formData, codiceFiscale: e.target.value.toUpperCase()})} /></div>
+                                    </div>
+                                    <button type="submit" disabled={isSubmitting} className="w-full bg-blue-600 text-white font-medium rounded-lg px-5 py-3 flex justify-center items-center gap-2 hover:bg-blue-700 transition">
+                                        {isSubmitting ? <Icon name="Loader2" className="animate-spin"/> : <Icon name="Send"/>} {isSubmitting ? 'Salvataggio...' : 'Registra'}
+                                    </button>
+                                </form>
+                            </div>
+                        )}
+                    </main>
+                </div>
+            );
+        };
+
+        // -- ADMIN PANEL --
+        const AdminPanel = ({ currentUser, onLogout }) => {
+            const [activeTab, setActiveTab] = useState('records');
+            const [records, setRecords] = useState([]);
+            const [users, setUsers] = useState([]);
+            const [isLoading, setIsLoading] = useState(false);
+            const [newUser, setNewUser] = useState({ name: '', email: '', password: '' });
+
+            useEffect(() => { refreshData(); }, []);
+
+            const refreshData = async () => {
+                setIsLoading(true);
+                const [r, u] = await Promise.all([getRecords(), getUsers()]);
+                setRecords(r); setUsers(u);
+                setIsLoading(false);
+            };
+
+            const handleExportCSV = () => {
+                const headers = ["ID", "Data", "Agente", "Cellula", "Provenienza", "Cliente", "CF", "Tel", "Esito", "Plico"];
+                const rows = records.map(r => [r.id, new Date(r.createdAt).toLocaleString(), r.createdBy, r.cellula, r.provenienza, r.cliente, r.codiceFiscale, r.telefono, r.esito, r.plico]);
+                const csv = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+                const link = document.createElement("a");
+                link.setAttribute("href", encodeURI(csv));
+                link.setAttribute("download", `wecare_report_${new Date().toISOString().slice(0,10)}.csv`);
+                document.body.appendChild(link); link.click(); document.body.removeChild(link);
+            };
+
+            const handleCreateUser = async (e) => {
+                e.preventDefault();
+                setIsLoading(true);
+                await saveUser({ ...newUser, role: 'USER', active: true });
+                setNewUser({ name: '', email: '', password: '' });
+                await refreshData();
+            };
+
+            const handleDeleteUser = async (email) => {
+                if(confirm('Eliminare utente?')) { setIsLoading(true); await deleteUser(email); await refreshData(); }
+            };
+
+            const handleUpdate = async (id, field, value) => {
+                setRecords(prev => prev.map(r => r.id === id ? { ...r, [field]: value } : r));
+                await updateRecord(id, { [field]: value });
+            };
+
+            return (
+                <div className="min-h-screen bg-gray-100 flex flex-col">
+                    <header className="bg-white shadow px-6 py-4 flex justify-between items-center sticky top-0 z-10">
+                        <div className="flex items-center gap-2">
+                            <div className="bg-blue-600 text-white p-2 rounded-lg font-bold">WeCare</div>
+                            <span className="text-gray-500 border-l pl-2">Admin</span>
+                        </div>
+                        <div className="flex items-center gap-4">
+                            <button onClick={refreshData} className="text-gray-500 hover:text-blue-600"><Icon name="RefreshCw" className={isLoading ? 'animate-spin' : ''}/></button>
+                            <span className="text-sm">Ciao, {currentUser.name}</span>
+                            <button onClick={onLogout} className="text-red-500 flex items-center gap-1 text-sm"><Icon name="LogOut" size={16}/> Logout</button>
+                        </div>
+                    </header>
+                    <main className="flex-1 p-6 max-w-7xl mx-auto w-full">
+                        <div className="flex gap-2 mb-6">
+                            <button onClick={() => setActiveTab('records')} className={`px-4 py-2 rounded-md text-sm font-medium flex gap-2 items-center ${activeTab === 'records' ? 'bg-white shadow text-blue-600' : 'text-gray-600 hover:bg-gray-200'}`}><Icon name="FileText" size={16}/> Report</button>
+                            <button onClick={() => setActiveTab('users')} className={`px-4 py-2 rounded-md text-sm font-medium flex gap-2 items-center ${activeTab === 'users' ? 'bg-white shadow text-blue-600' : 'text-gray-600 hover:bg-gray-200'}`}><Icon name="UserPlus" size={16}/> Utenti</button>
+                        </div>
+
+                        {activeTab === 'records' ? (
+                            <div className="bg-white rounded-xl shadow border overflow-hidden">
+                                <div className="p-4 border-b flex justify-between items-center bg-gray-50">
+                                    <h2 className="font-semibold flex gap-2">Elenco {isLoading && <Icon name="Loader2" className="animate-spin"/>}</h2>
+                                    <button onClick={handleExportCSV} className="bg-green-600 text-white px-3 py-1.5 rounded text-sm flex gap-2 hover:bg-green-700"><Icon name="Download" size={16}/> CSV</button>
+                                </div>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-sm text-left text-gray-600">
+                                        <thead className="text-xs uppercase bg-gray-50 border-b"><tr><th className="px-4 py-3">Data</th><th className="px-4 py-3">Agente</th><th className="px-4 py-3">Cellula</th><th className="px-4 py-3">Cliente</th><th className="px-4 py-3 bg-blue-50">Esito</th><th className="px-4 py-3 bg-blue-50">Note Plico</th></tr></thead>
+                                        <tbody>
+                                            {records.map(r => (
+                                                <tr key={r.id} className="border-b hover:bg-gray-50">
+                                                    <td className="px-4 py-3">{new Date(r.createdAt).toLocaleString('it-IT')}</td>
+                                                    <td className="px-4 py-3">{r.createdBy}</td>
+                                                    <td className="px-4 py-3"><span className="bg-blue-100 text-blue-800 px-2 py-0.5 rounded text-xs">{r.cellula}</span></td>
+                                                    <td className="px-4 py-3 font-medium">{r.cliente}<br/><span className="text-xs text-gray-400">{r.telefono}</span></td>
+                                                    <td className="px-4 py-3 bg-blue-50/50">
+                                                        <select value={r.esito} onChange={e => handleUpdate(r.id, 'esito', e.target.value)} className={`w-full text-xs p-1 border rounded ${r.esito==='OK'?'text-green-600 bg-green-50':r.esito==='KO'?'text-red-600 bg-red-50':''}`}>
+                                                            <option value="">-</option><option value="OK">OK</option><option value="KO">KO</option>
+                                                        </select>
+                                                    </td>
+                                                    <td className="px-4 py-3 bg-blue-50/50">
+                                                        <input disabled={r.esito !== 'OK'} type="text" defaultValue={r.plico} onBlur={e => e.target.value !== r.plico && handleUpdate(r.id, 'plico', e.target.value)} 
+                                                            className={`w-full text-xs p-1 border rounded ${r.esito!=='OK'?'bg-gray-100 cursor-not-allowed':''}`} placeholder={r.esito==='OK'?"Note...":""} />
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="grid md:grid-cols-3 gap-6">
+                                <div className="bg-white p-6 rounded-xl shadow border h-fit">
+                                    <h3 className="font-semibold mb-4 flex gap-2"><Icon name="Plus"/> Crea Agente</h3>
+                                    <form onSubmit={handleCreateUser} className="space-y-4">
+                                        <input className="w-full border p-2 rounded" placeholder="Nome" value={newUser.name} onChange={e => setNewUser({...newUser, name: e.target.value})} required/>
+                                        <input className="w-full border p-2 rounded" placeholder="Email" value={newUser.email} onChange={e => setNewUser({...newUser, email: e.target.value})} required/>
+                                        <input className="w-full border p-2 rounded" placeholder="Pass" value={newUser.password} onChange={e => setNewUser({...newUser, password: e.target.value})} required/>
+                                        <button className="w-full bg-blue-600 text-white py-2 rounded flex justify-center">{isLoading ? <Icon name="Loader2" className="animate-spin"/> : 'Crea'}</button>
+                                    </form>
+                                </div>
+                                <div className="md:col-span-2 bg-white rounded-xl shadow border">
+                                    <div className="p-4 border-b bg-gray-50 font-semibold">Utenti</div>
+                                    <ul className="divide-y">{users.map(u => (
+                                        <li key={u.email} className="p-4 flex justify-between items-center hover:bg-gray-50">
+                                            <div><p className="font-medium">{u.name}</p><p className="text-xs text-gray-500">{u.email}</p></div>
+                                            {u.email !== currentUser.email && <button onClick={() => handleDeleteUser(u.email)} className="text-gray-400 hover:text-red-500"><Icon name="Trash2" size={18}/></button>}
+                                        </li>
+                                    ))}</ul>
+                                </div>
+                            </div>
+                        )}
+                    </main>
+                </div>
+            );
+        };
+
+        // --- 5. MAIN APP ---
+        const App = () => {
+            const [currentUser, setCurrentUser] = useState(null);
+
+            useEffect(() => {
+                const stored = localStorage.getItem('wecare_user');
+                if (stored) setCurrentUser(JSON.parse(stored));
+            }, []);
+
+            const handleLogin = (user) => {
+                setCurrentUser(user);
+                localStorage.setItem('wecare_user', JSON.stringify(user));
+            };
+
+            const handleLogout = () => {
+                setCurrentUser(null);
+                localStorage.removeItem('wecare_user');
+            };
+
+            if (!currentUser) return <LoginForm onLogin={handleLogin} />;
+            return currentUser.role === 'ADMIN' ? 
+                <AdminPanel currentUser={currentUser} onLogout={handleLogout} /> : 
+                <UserPanel currentUser={currentUser} onLogout={handleLogout} />;
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
